@@ -560,7 +560,7 @@ function currentMode() {
   return checked ? checked.value : 'forward';
 }
 
-const APP_VERSION = 'v1.67.0 · 2026-08-17';
+const APP_VERSION = 'v1.68.0 · 2026-12-27';
 
 function initMap() {
   state.map = L.map('map', { worldCopyJump: true, zoomControl: false }).setView([parseFloat($('launchLat').value), parseFloat($('launchLon').value)], 12);
@@ -970,7 +970,12 @@ function updateRr4Box(r) {
   const t = (id) => { const el = $(id); return el ? el.textContent : '—'; };
   const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
   const num = v => { const m = String(v).match(/^[0-9.,:'\u2019\-]+/); return m ? m[0] : '\u2014'; };
-  set('rr4Cutdown', isFinite(relAlt) ? `${Math.round(relAlt)}` : '\u2014');
+  // The S2 takes its cut-down altitude above ground (relAP=<pressure/2>:<alt AGL>), while the
+  // planner works in m AMSL throughout – convert here so the value can be entered as shown.
+  const cutAgl = relAlt - r.weather.elevation;
+  set('rr4Cutdown', isFinite(cutAgl) ? `${Math.round(cutAgl)}` : '\u2014');
+  const cutEl = $('rr4Cutdown');
+  if (cutEl) cutEl.title = isFinite(cutAgl) ? `${Math.round(relAlt)} m AMSL − ${Math.round(r.weather.elevation)} m ground` : '';
   set('rr4Ground', `${Math.round(r.weather.elevation)}`);
   set('rr4Pressure', `${(r.weather.surfacePressurePa / 100).toFixed(1)}`);
   set('rr4Lift', `${num(t('resGrossLift'))} / ${num(t('resNetLift'))}`);
