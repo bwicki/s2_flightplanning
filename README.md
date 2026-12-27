@@ -26,7 +26,7 @@ Changing the release altitude, the launch date/time or an airspace category re-r
 
 ## Computation model
 
-- **Atmosphere:** ICAO standard atmosphere anchored to the local surface pressure/temperature from the weather model.
+- **Atmosphere:** ICAO standard atmosphere anchored to the surface pressure/temperature the weather model gives for the launch site at the launch hour.
 - **Balloon fill:** buoyancy – weight – drag balance (Cd ≈ 0.25); gas volume solved by bisection to the target ascent rate. Outputs gross/net lift, fill volume, inflated diameter.
 - **Burst altitude:** ideal-gas expansion vs. burst diameter, estimated from balloon weight (D = 0.208 · w^0.456, manufacturer-table fit, 100–3000 g), manually overridable.
 - **Trajectory:** 200 m altitude steps; u/v wind from the model pressure levels (1000–30 hPa + 10 m wind), altitude-interpolated; parachute descent density-scaled (v ∝ 1/√ρ).

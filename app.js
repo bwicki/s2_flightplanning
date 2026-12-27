@@ -162,7 +162,7 @@ function haversine(lat1, lon1, lat2, lon2) {
 const PRESSURE_LEVELS = [1000, 975, 950, 925, 900, 850, 800, 700, 600, 500, 400, 300, 250, 200, 150, 100, 70, 50, 30];
 
 function buildHourlyParams() {
-  const vars = [];
+  const vars = ['surface_pressure', 'temperature_2m', 'windspeed_10m', 'winddirection_10m'];
   PRESSURE_LEVELS.forEach(p => {
     vars.push(`windspeed_${p}hPa`, `winddirection_${p}hPa`, `geopotential_height_${p}hPa`, `temperature_${p}hPa`);
   });
@@ -198,7 +198,7 @@ async function fetchWeather(lat, lon, dateUTC, timeUTC, modelSlug) {
     isArchive = true;
     const d = dateUTC;
     url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}` +
-          `&start_date=${d}&end_date=${d}&hourly=surface_pressure,temperature_2m,windspeed_10m,winddirection_10m,${hourlyParams}` +
+          `&start_date=${d}&end_date=${d}&hourly=${hourlyParams}` +
           `&wind_speed_unit=ms&timezone=UTC`;
   } else {
     url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
@@ -231,15 +231,17 @@ async function fetchWeather(lat, lon, dateUTC, timeUTC, modelSlug) {
     surfacePressurePa = data.hourly.surface_pressure[idx] * 100;
     surfaceTempK = data.hourly.temperature_2m[idx] + 273.15;
   } else {
-    surfacePressurePa = (data.current?.surface_pressure ?? data.hourly.surface_pressure?.[idx]) * 100;
-    surfaceTempK = (data.current?.temperature_2m ?? 15) + 273.15;
+    // Surface values belong to the launch hour, like the pressure levels; `current` (now) is only
+    // a fallback for models that do not deliver a surface field.
+    surfacePressurePa = (data.hourly.surface_pressure?.[idx] ?? data.current?.surface_pressure) * 100;
+    surfaceTempK = (data.hourly.temperature_2m?.[idx] ?? data.current?.temperature_2m ?? 15) + 273.15;
   }
 
   const levels = [];      // wind levels
   const tempLevels = [];  // temperature levels for tropopause detection
 
-  const w10 = isArchive ? data.hourly.windspeed_10m?.[idx] : data.current?.windspeed_10m;
-  const d10 = isArchive ? data.hourly.winddirection_10m?.[idx] : data.current?.winddirection_10m;
+  const w10 = data.hourly.windspeed_10m?.[idx] ?? data.current?.windspeed_10m;
+  const d10 = data.hourly.winddirection_10m?.[idx] ?? data.current?.winddirection_10m;
   if (w10 != null && d10 != null) {
     levels.push({ altitude: elevation + 10, speed: w10, dir: d10 });
   }
@@ -560,7 +562,7 @@ function currentMode() {
   return checked ? checked.value : 'forward';
 }
 
-const APP_VERSION = 'v1.68.0 · 2026-12-27';
+const APP_VERSION = 'v1.69.0 · 2026-12-27';
 
 function initMap() {
   state.map = L.map('map', { worldCopyJump: true, zoomControl: false }).setView([parseFloat($('launchLat').value), parseFloat($('launchLon').value)], 12);
